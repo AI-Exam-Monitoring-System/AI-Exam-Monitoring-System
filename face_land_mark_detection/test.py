@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_DIR = BASE_DIR / "face_land_mark_detection"
+MODEL_DIR = BASE_DIR 
 
 sys.path.insert(0, str(MODEL_DIR))
 
