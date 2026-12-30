@@ -191,6 +191,7 @@ function Examinee({ events, onEvent }) {
     const controller = new AbortController();
 
     async function sendFrame() {
+      const started = performance.now();
       try {
         if (video.current?.readyState >= 2) {
           const width = Math.min(video.current.videoWidth, 640);
@@ -212,7 +213,7 @@ function Examinee({ events, onEvent }) {
       } catch {
         if (!cancelled) setMonitorError('Monitoring unavailable. Retrying…');
       } finally {
-        if (!cancelled) timer = setTimeout(sendFrame, 650);
+        if (!cancelled) timer = setTimeout(sendFrame, Math.max(0, 200 - (performance.now() - started)));
       }
     }
 
@@ -282,7 +283,7 @@ function Examinee({ events, onEvent }) {
         </div>
         <div className="monitor-stats">
           <div className="card-heading">
-            <div><h2>Monitoring statistics</h2><p>{monitorError || (cameraActive ? (result ? "Live model observations" : "Initializing models and waiting for a frame…") : "Start the camera to view model outputs.")}</p></div>
+            <div><h2>Monitoring statistics</h2><p>{monitorError || (cameraActive ? (result ? "Live model observations · " + result.processing_ms + " ms/frame" : "Initializing models and waiting for a frame…") : "Start the camera to view model outputs.")}</p></div>
             <span className={"monitor-demo" + (result ? " live" : "")}>{result ? "Live" : "Standby"}</span>
           </div>
           <div className="monitor-grid">
