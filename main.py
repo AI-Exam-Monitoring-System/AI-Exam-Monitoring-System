@@ -3,6 +3,8 @@ import json
 import time
 import os
 
+from monitoring_dashboard import MonitoringDashboard
+
 from object_detection.inference import ObjectDetector
 from hand_detection.inference import HandDetector
 from eye_gaze_detection.inference import GazeDetector
@@ -66,9 +68,13 @@ CONNECTIONS = [
 ]
 
 
+dashboard = None
+
+
 try:
 
     cap = open_webcam()
+    dashboard = MonitoringDashboard()
 
     while True:
 
@@ -244,28 +250,7 @@ try:
         # 10. Display Features
         # ==============================
 
-        for i, (key, value) in enumerate(
-            features.items()
-        ):
-
-            color = (
-                (0, 0, 255)
-                if value == 1 and key.endswith("interaction")
-                else (255, 255, 0)
-            )
-
-            if isinstance(value, float):
-                value = round(value, 2)
-
-            cv2.putText(
-                annotated,
-                f"{key}: {value}",
-                (10, 25 + i * 25),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                color,
-                2
-            )
+        # Results are displayed separately so the full camera image stays visible.
 
 
         # ==============================
@@ -283,17 +268,14 @@ try:
         # 12. Display Webcam
         # ==============================
 
-        cv2.imshow(
-            "Exam Monitoring System",
-            annotated
-        )
-
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        if not dashboard.show(annotated, features):
             break
 
 
 finally:
 
+    if dashboard is not None:
+        dashboard.close()
     if cap is not None:
         cap.release()
     hand_detector.close()
