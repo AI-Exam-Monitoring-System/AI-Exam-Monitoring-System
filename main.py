@@ -6,13 +6,14 @@ import os
 from object_detection.inference import ObjectDetector
 from hand_detection.inference import HandDetector
 from eye_gaze_detection.inference import GazeDetector
+from face_land_mark_detection.inference import FaceLandmarkDetector
 
 from interactions.hand_object import (
     extract_hand_object_features
 )
 
-from interactions.eye_object import (
-    extract_eye_object_features
+from interactions.eye_face_object import (
+    extract_eye_face_object_features
 )
 
 
@@ -23,6 +24,7 @@ from interactions.eye_object import (
 object_detector = ObjectDetector()
 hand_detector = HandDetector()
 gaze_detector = GazeDetector()
+face_detector = FaceLandmarkDetector()
 
 
 # ====================================
@@ -84,6 +86,9 @@ try:
         hands = hand_detector.predict(frame)
 
         gaze = gaze_detector.predict(frame)
+        face = face_detector.predict(
+            frame, face_bbox=gaze["face_bbox"] if gaze is not None else None
+        )
 
 
         # ==============================
@@ -102,9 +107,10 @@ try:
         # 5. Eye-Object Interaction
         # ==============================
 
-        eye_features, eye_details = (
-            extract_eye_object_features(
+        eye_features, eye_details, gaze = (
+            extract_eye_face_object_features(
                 gaze,
+                face,
                 objects
             )
         )
@@ -130,6 +136,9 @@ try:
         }
 
         annotated = frame.copy()
+        for point in face["landmarks_px"]:
+            cv2.circle(annotated, (int(point["x"]), int(point["y"])),
+                       1, (0, 255, 0), -1)
 
 
         # ==============================

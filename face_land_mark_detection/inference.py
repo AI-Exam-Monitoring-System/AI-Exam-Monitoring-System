@@ -8,7 +8,11 @@ from PIL import Image, ImageDraw
 import torch
 from torchvision import transforms
 
-from model import FacialLandmarkCNN
+if __package__:
+    from .model import FacialLandmarkCNN
+else:
+    from model import FacialLandmarkCNN
+from pathlib import Path
 
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
@@ -481,9 +485,37 @@ def run_inference_on_image(
 
     image = Image.open(image_path).convert("RGB")
 
+    result = _run_inference_on_pil(
+        image, model, device, img_size, padding, bbox_hint, vis_save_path
+    )
+    result["image_name"] = os.path.basename(image_path)
+    return result
+
+
+class FaceLandmarkDetector:
+    def __init__(self, model_path=None):
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        model_path = model_path or Path(__file__).resolve().parent / "best_resnet50_landmarks.pth"
+        self.model, _ = load_trained_model(model_path, self.device)
+
+    @torch.inference_mode()
+    def predict(self, frame, face_bbox=None):
+        image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+        return _run_inference_on_pil(
+            image, self.model, self.device, padding=0.05, bbox_hint=face_bbox,
+            use_bbox_hint=face_bbox is not None
+        )
+
+
+@torch.inference_mode()
+def _run_inference_on_pil(
+    image, model, device, img_size=224, padding=0.25,
+    bbox_hint=None, vis_save_path=None, use_bbox_hint=False
+):
+
     img_w, img_h = image.size
 
-    detected_faces = detect_faces_opencv(
+    detected_faces = [] if use_bbox_hint else detect_faces_opencv(
         np.array(image)
     )
 
@@ -584,7 +616,7 @@ def run_inference_on_image(
         )
 
     return {
-        "image_name": os.path.basename(image_path),
+        "image_name": None,
 
         "image_size": {
             "width": img_w,
